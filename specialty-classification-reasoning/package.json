@@ -1,0 +1,27 @@
+{
+  "name": "specialty-classification-reasoning",
+  "version": "1.0.0",
+  "description": "CLI tool for testing ReAct/self-reflection prompts on medical cases dataset",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "test": "tsx --test src/evaluator.test.ts src/prompts.test.ts src/loader.test.ts src/meta.test.ts",
+    "eval": "tsx src/index.ts eval",
+    "single": "tsx src/index.ts single",
+    "meta": "tsx src/index.ts meta"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "csv-parse": "^5.5.6",
+    "dotenv": "^16.4.5",
+    "openai": "^4.47.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.15.6",
+    "typescript": "^5.5.2"
+  }
+}
