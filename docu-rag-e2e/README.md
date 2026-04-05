@@ -39,7 +39,9 @@ Windows (PowerShell):
 .\scripts\full-build-and-e2e.ps1 -TeardownVolumes
 ```
 
-This runs `docker compose down -v` before and after Maven, `mvn clean verify` on `docu-rag-parent`, prints Surefire/Cucumber report paths, and exits with Maven’s status code. With `--teardown-volumes`, `-De2e.compose.down.removeVolumes=true` is passed so the test JVM’s shutdown hook also tears down Compose with **`-v`**.
+This runs `docker compose down -v` before and after Maven, `mvn clean verify` on `docu-rag-parent`, prints Surefire/Cucumber report paths, and exits with Maven’s status code. With `--teardown-volumes` / `-TeardownVolumes`, the **`e2e-teardown-volumes`** Maven profile (defined in this module’s `pom.xml`) sets `e2e.compose.down.removeVolumes=true` so the test JVM’s shutdown hook also tears down Compose with **`-v`**.
+
+**Success criteria:** Maven ends with `BUILD SUCCESS` and the script prints `STATUS: SUCCESS (mvn exit 0)`. Cucumber should report **17 scenarios** (all passed) and Surefire **18 tests** (Cucumber runner + `DocuRagClientFactoryTest`). Open `build/cucumber-reports/e2e-report.html` for the HTML report.
 
 ### Reports
 
@@ -65,7 +67,7 @@ mvn verify
 | `e2e.app.jar` | `../docu-rag/target/docu-rag-0.1.0-SNAPSHOT.jar` | Spring Boot repackaged JAR |
 | `e2e.app.port` | `8080` | `server.port` for the app under test |
 | `e2e.pg.port` | `5433` | Host port for Postgres (Compose mapping) |
-| `e2e.compose.down.removeVolumes` | `false` | If `true`, shutdown hook runs `docker compose down -v --remove-orphans` |
+| `e2e.compose.down.removeVolumes` | `false` | If `true`, shutdown hook runs `docker compose down -v --remove-orphans`. Prefer profile **`-Pe2e-teardown-volumes`** (used by full-build scripts) instead of `-D` to avoid Surefire duplicate-property warnings. |
 | `e2e.compose.up.timeoutMinutes` | `20` | Max wait for `docker compose up -d` (image pull can be slow) |
 
 Compose and `docker info` output are appended to **`target/docurag-e2e-compose.log`** and **`target/docurag-e2e-docker-info.log`** (under the `docu-rag-e2e` module) so the child process never blocks on a full stdout pipe. A one-time **`target/docurag-e2e-compose-plugin-probe.log`** records whether `docker compose version` succeeded; if the Compose V2 plugin is missing (common on some Windows installs), E2E uses the standalone **`docker-compose`** binary only.

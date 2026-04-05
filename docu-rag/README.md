@@ -84,7 +84,7 @@ On Windows PowerShell:
 .\scripts\full-build-and-e2e.ps1 -TeardownVolumes
 ```
 
-You need **Docker** for `docker compose` (Postgres on host port **5433** by default). UI scenarios use **Playwright**; install browsers once as described in the E2E module README. Optional Maven overrides: `-De2e.app.port=8081`, `-De2e.pg.port=5433`, `-De2e.compose.dir=...`, `-De2e.app.jar=...`. Pass `-De2e.compose.down.removeVolumes=true` with `mvn verify` if you want the E2E JVM shutdown hook to run `docker compose down -v` (the scripts above set this when using `--teardown-volumes` / `-TeardownVolumes`).
+You need **Docker** for `docker compose` (Postgres on host port **5433** by default). UI scenarios use **Playwright**; install browsers once as described in the E2E module README. Optional Maven overrides: `-De2e.app.port=8081`, `-De2e.pg.port=5433`, `-De2e.compose.dir=...`, `-De2e.app.jar=...`. For `docker compose down -v` on E2E JVM shutdown, use profile **`-Pe2e-teardown-volumes`** (defined in `docu-rag-e2e/pom.xml`); the full-build scripts activate it when using `--teardown-volumes` / `-TeardownVolumes`.
 
 ## Product definition
 

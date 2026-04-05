@@ -238,4 +238,14 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Activated by full-build-and-e2e scripts instead of -D to avoid Surefire duplicate system-property warnings. -->
+        <profile>
+            <id>e2e-teardown-volumes</id>
+            <properties>
+                <e2e.compose.down.removeVolumes>true</e2e.compose.down.removeVolumes>
+            </properties>
+        </profile>
+    </profiles>
 </project>

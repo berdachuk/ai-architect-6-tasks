@@ -73,7 +73,7 @@ if ($TeardownVolumes) {
 
 $mvnArgs = @("-f", $ParentPom, "clean", "verify")
 if ($TeardownVolumes) {
-    $mvnArgs += "-De2e.compose.down.removeVolumes=true"
+    $mvnArgs += "-Pe2e-teardown-volumes"
 }
 
 Write-Host ">>> mvn $($mvnArgs -join ' ')"

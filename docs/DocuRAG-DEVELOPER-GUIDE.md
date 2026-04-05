@@ -92,7 +92,7 @@ cd docu-rag-parent
 mvn clean verify
 ```
 
-One-shot **clean build + E2E + Compose teardown** from repo root (see [scripts/README.md](../scripts/README.md)):
+One-shot **clean build + E2E + Compose teardown** from repo root (see [scripts/README.md](../scripts/README.md)): stops the stack with `docker compose down -v` before and after, rebuilds the reactor, runs the full Cucumber/Playwright suite, prints report paths, and ends with **`STATUS: SUCCESS`** or **`STATUS: FAILED`**. Volume teardown uses Maven profile **`e2e-teardown-volumes`** (not a raw `-D` flag) so Surefire stays quiet.
 
 ```bash
 ./scripts/full-build-and-e2e.sh --teardown-volumes
@@ -102,6 +102,12 @@ Windows:
 
 ```powershell
 .\scripts\full-build-and-e2e.ps1 -TeardownVolumes
+```
+
+Manual equivalent (same profile the scripts activate):
+
+```bash
+mvn -f docu-rag-parent/pom.xml clean verify -Pe2e-teardown-volumes
 ```
 
 ---

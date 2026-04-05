@@ -5,7 +5,7 @@
 #   ./scripts/full-build-and-e2e.sh              # clean verify; Compose teardown without -v from tests only
 #   ./scripts/full-build-and-e2e.sh --teardown-volumes
 #       Before: docker compose down -v (clean slate).
-#       During tests: JVM teardown also uses down -v when this flag is set (see e2e.compose.down.removeVolumes).
+#       During tests: JVM teardown uses down -v when Maven profile e2e-teardown-volumes is active (docu-rag-e2e).
 #       After: docker compose down -v again (remove DB volumes).
 #
 set -u
@@ -83,7 +83,7 @@ fi
 
 EXTRA_PROPS=()
 if [[ "${TEARDOWN_VOLUMES}" == true ]]; then
-  EXTRA_PROPS+=("-De2e.compose.down.removeVolumes=true")
+  EXTRA_PROPS+=("-Pe2e-teardown-volumes")
 fi
 
 echo ">>> mvn clean verify -f ${PARENT_POM} ${EXTRA_PROPS[*]:-}"
