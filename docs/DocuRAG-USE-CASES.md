@@ -13,6 +13,7 @@ This document lists **all product use cases** derived from [DocuRAG-PRD.md](Docu
 | ID | Name | Channel | PRD trace |
 |----|------|---------|-----------|
 | UC-01 | Ingest corpus subset | REST, UI, CLI | FR-1 |
+| UC-01b | Ingest supplementary PDF demo pack | REST, UI, CLI | FR-1 |
 | UC-02 | View ingestion status & category mix | UI, API (dashboard) | FR-1 |
 | UC-03 | List & paginate ingested documents | REST, UI | FR-1 |
 | UC-04 | Open document detail | REST | FR-1 |
@@ -42,7 +43,7 @@ This document lists **all product use cases** derived from [DocuRAG-PRD.md](Docu
 
 | Field | Description |
 |-------|-------------|
-| **Goal** | Load a curated English medical corpus from local files (Hugging Face export / JSONL / CSV per PRD). |
+| **Goal** | Load a curated English medical corpus from local files (Hugging Face export / JSONL / CSV per PRD) and/or **PDFs** from a configured directory (UC-01b). |
 | **Actor** | Operator |
 | **Trigger** | `POST /api/documents/ingest` or equivalent UI/CLI action |
 | **Preconditions** | Configured import path; DB reachable; subset manifest may exist |
@@ -50,6 +51,23 @@ This document lists **all product use cases** derived from [DocuRAG-PRD.md](Docu
 | **Postconditions** | New or updated documents stored; ingestion job / counts updated |
 | **FR** | FR-1 |
 | **API** | `POST /api/documents/ingest` |
+
+---
+
+## UC-01b — Ingest supplementary PDF demo pack
+
+| Field | Description |
+|-------|-------------|
+| **Goal** | Load **5–15 open English medical PDFs** (public guidelines / health-authority documents) from a configured directory to demonstrate **raw PDF ingestion** alongside the primary Hugging Face corpus. |
+| **Actor** | Operator |
+| **Trigger** | Same as UC-01 (`POST /api/documents/ingest` with PDF path / mode, or separate documented property such as `docurag.ingestion.pdf-demo-path`) |
+| **Preconditions** | PDFs downloaded per **`docu-rag/data/pdf-demo/README.md`**; DB reachable |
+| **Main flow** | 1) Discover **`.pdf`** files. 2) Extract text (**PDFBox**). 3) Set **`source_format`** = `pdf`, **`external_id`** / **`source_url`** from file name or manifest. 4) Skip duplicates (hash). 5) Persist **`source_document`**. |
+| **Postconditions** | PDF-derived documents available for chunking and indexing |
+| **FR** | FR-1 |
+| **API** | `POST /api/documents/ingest` (implementation may use request body or config to select PDF root vs HF export root) |
+
+*Prefer **official** open PDFs over opaque generic PDF dumps for demo credibility (PRD [Dataset Strategy](DocuRAG-PRD.md#dataset-strategy)).*
 
 ---
 

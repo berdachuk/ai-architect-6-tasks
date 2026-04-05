@@ -7,6 +7,7 @@ Consolidated **architecture description** for DocuRAG. **Normative requirements*
 | Artifact | Role |
 |----------|------|
 | [DocuRAG-PRD.md](DocuRAG-PRD.md) | Full requirements, FR/NFR, API examples, milestones |
+| [DocuRAG-Datasets.md](DocuRAG-Datasets.md) | Primary HF corpus + supplementary PDF URL catalog and layout |
 | [DocuRAG-USE-CASES.md](DocuRAG-USE-CASES.md) | Use case catalog |
 | [DocuRAG-FORMS-AND-FLOWS.md](DocuRAG-FORMS-AND-FLOWS.md) | UI forms and process flows |
 | [DocuRAG-WIREFRAMES.md](DocuRAG-WIREFRAMES.md) | Page-level wireframes |
@@ -43,11 +44,14 @@ flowchart LR
   DocuRAG["DocuRAG\nSpring Boot monolith"]
   Ollama["Ollama or OpenAI-compatible API\n(chat + embeddings)"]
   HF["Hugging Face corpus\n(local export files)"]
+  PDFs["Open medical PDFs\n(supplementary demo pack)"]
 
   Operator -->|"Browser + REST"| DocuRAG
   DocuRAG -->|"HTTPS (profile !test)"| Ollama
   Operator -->|"Download / prepare"| HF
+  Operator -->|"Download official PDFs"| PDFs
   DocuRAG -->|"Read configured folder"| HF
+  DocuRAG -->|"Read PDF folder\n(PDFBox extract)"| PDFs
 ```
 
 ---
@@ -56,7 +60,7 @@ flowchart LR
 
 | Type | Content |
 |------|---------|
-| **Product** | English medical RAG: ingest → chunk → embed → retrieve → grounded QA; extraction for **pie + graph**; **eval** with ≥1 metric on a small set (PRD). |
+| **Product** | English medical RAG: ingest (**HF structured exports + PDF text extraction**) → chunk → embed → retrieve → grounded QA; extraction for **pie + graph**; **eval** with ≥1 metric on a small set (PRD). |
 | **Package** | `com.berdachuk` / `com.berdachuk.docurag.*` |
 | **Modularity** | **Spring Modulith** — `package-info.java`, `allowedDependencies`, **`*.api`** only across modules. |
 | **Persistence** | **JDBC + Flyway**; **no JPA / Spring Data**. |
@@ -79,7 +83,8 @@ flowchart LR
 | Build | **Maven** | `mvn verify` = tests + Modulith |
 | Local infra | **Docker Compose** + **WSL2** | Dev parity |
 | Tests | **JUnit**, **Testcontainers** | pgvector image; **mocked** AI in default suite |
-| Dataset | [medical-rag-corpus](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus) | Subset + manifest |
+| Primary dataset | [medical-rag-corpus](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus) | Subset + manifest |
+| PDF demo pack | Open English medical PDFs (EU / NHS / similar) | Documented in `docu-rag/data/pdf-demo/README.md`; **PDFBox** in **`documents`** |
 
 ---
 
@@ -149,7 +154,7 @@ flowchart TB
 | `id` | Package | Responsibility |
 |------|---------|----------------|
 | `core` | `...docurag.core` | DataSource/JDBC config, **`DocuRagAiConfiguration`**, **`IdGenerator`**, shared exceptions; often **OPEN** |
-| `documents` | `...docurag.documents` | Corpus ingest, `source_document` |
+| `documents` | `...docurag.documents` | Corpus ingest (**structured + PDF**), `source_document`, **PDFBox** (or equivalent) |
 | `chunking` | `...docurag.chunking` | Chunking policy + chunk rows |
 | `vector` | `...docurag.vector` | **`EmbeddingModel`** calls, pgvector writes |
 | `retrieval` | `...docurag.retrieval` | Similarity search, **no** generative LLM |
@@ -248,7 +253,7 @@ flowchart BT
 
 | Table | Role |
 |-------|------|
-| `source_document` | Ingested corpus rows |
+| `source_document` | Ingested corpus rows; **`source_format`** (`hf_export`, `pdf`, …) |
 | `document_chunk` | Chunks + **`vector(768)`** |
 | `ingestion_job` | Batch status |
 | `evaluation_dataset` | Eval set metadata |
@@ -284,6 +289,7 @@ erDiagram
 | **Ollama** (or compatible) | Outbound | HTTPS OpenAI-compatible | `OpenAiChatModel`, `OpenAiEmbeddingModel` |
 | **Multiple Ollama / embed nodes** | Outbound (optional) | HTTPS | **Bulk chunk embedding only** — `docurag.ingestion.embeddings.multi-endpoint.endpoints[]` (`url`, `model`, `priority`, optional `workers`); failover + parallelism per PRD |
 | **Hugging Face** | Human + file | N/A at runtime | Corpus downloaded → local files → ingest |
+| **PDF files (demo pack)** | Local disk | N/A at runtime | Configured directory → **PDFBox** text extract → same pipeline as structured docs |
 | **PostgreSQL** | Bidirectional | JDBC | All durable state |
 
 **Configuration:** `spring.ai.custom.chat.*`, `spring.ai.custom.embedding.*`; env vars (e.g. `CHAT_BASE_URL`, `EMBEDDING_MODEL`). **Auto-config excluded**; beans in **`DocuRagAiConfiguration`** (`@Profile("!test")`).
@@ -375,8 +381,8 @@ flowchart LR
 
 | Layer | Scope |
 |-------|--------|
-| **Unit** | Chunking, `IdGenerator`, mappers, metric math |
-| **Integration** | Testcontainers **PostgreSQL + pgvector**, Flyway, **mock `ChatModel`/`EmbeddingModel`**, full pipeline IT |
+| **Unit** | Chunking, `IdGenerator`, mappers, metric math, **PDF text extraction** (minimal PDF bytes) |
+| **Integration** | Testcontainers **PostgreSQL + pgvector**, Flyway, **mock `ChatModel`/`EmbeddingModel`**, full pipeline IT (fixture may include **tiny PDF** or structured-only ingest) |
 | **Modulith** | `@ApplicationModuleTest` / architecture verification |
 | **Demo / smoke** | Key pages and REST with test profile |
 
@@ -390,7 +396,7 @@ flowchart LR
 
 - **`POST /api/index/incremental`** — partial re-embed without full rebuild.
 
-**Explicit non-goals (v1):** ACL-aware RAG, multimodal ingestion, separate FTS engine, SPA, user accounts, message brokers (PRD).
+**Explicit non-goals (v1):** ACL-aware RAG, **multimodal / OCR** for scanned PDFs (text-layer PDFs only in baseline), separate FTS engine, SPA, user accounts, message brokers (PRD).
 
 **Optional eval / retrieval research:** precision/recall with labeled chunks; faithfulness / NLI / judge — documented as PRD optional extensions.
 

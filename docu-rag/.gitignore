@@ -1,5 +1,10 @@
 target/
+# Local-only Spring profile (secrets, machine-specific URLs)
+src/main/resources/application-local.yml
 .idea/
 *.iml
 .env
 *.log
+# Local tooling artifacts
+cp.txt
+curl-home.html

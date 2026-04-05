@@ -7,6 +7,8 @@ description: Maven build and verify for DocuRAG. Use when building, choosing pro
 
 Commands assume **`pom.xml`** exists at **`docu-rag/`** root (to be added during bootstrap).
 
+**Versions:** Prefer latest **compatible** stack versions (Spring Boot parent, Modulith BOM, Spring AI BOM, Testcontainers BOM). See root **`AGENTS.md`** and **`docu-rag/AGENTS.md`**.
+
 ## Build
 
 ```bash

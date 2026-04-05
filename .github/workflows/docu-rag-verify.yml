@@ -1,0 +1,39 @@
+name: DocuRAG verify
+
+on:
+  push:
+    paths:
+      - 'docu-rag/**'
+      - 'docu-rag-e2e/**'
+      - 'docu-rag-parent/**'
+      - 'scripts/**'
+      - 'docs/**'
+      - '.github/workflows/docu-rag-verify.yml'
+  pull_request:
+    paths:
+      - 'docu-rag/**'
+      - 'docu-rag-e2e/**'
+      - 'docu-rag-parent/**'
+      - 'scripts/**'
+      - 'docs/**'
+      - '.github/workflows/docu-rag-verify.yml'
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install Playwright Chromium (E2E UI)
+        run: mvn -q -f docu-rag-e2e/pom.xml -DskipTests exec:java "-Dexec.classpathScope=test" "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install chromium"
+
+      - name: Maven verify (docu-rag-parent reactor)
+        run: mvn -f docu-rag-parent/pom.xml --batch-mode verify

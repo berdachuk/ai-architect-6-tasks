@@ -14,7 +14,7 @@ description: Testing for DocuRAG — Testcontainers, full-flow IT, mocked ChatMo
 
 ## Structure
 
-- **Integration tests** for JDBC + Flyway + service wiring; at least one **end-to-end slice** (ingest fixture → chunk → embed via mock → retrieve → QA via mock `ChatModel`).
+- **Integration tests** for JDBC + Flyway + service wiring; at least one **end-to-end slice** (ingest fixture — structured and/or **minimal PDF** → chunk → embed via mock → retrieve → QA via mock `ChatModel`).
 - **Unit tests** for pure logic: chunking, **`IdGenerator`**, metric math.
 - **Spring Modulith** architecture tests (`@ApplicationModuleTest` or equivalent).
 

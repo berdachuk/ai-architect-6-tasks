@@ -21,6 +21,10 @@ Conventions for TypeScript/Node.js code in specialty-classification-reasoning. E
    - `export function loadCases(...): MedicalCase[]`
    - `import type { MedicalCase } from "./types.js";`
 
+## Dependencies (npm)
+
+- When adding or upgrading packages, prefer **current stable** versions compatible with Node and the rest of the repo; run `npm run build` after changes. Repository-wide guidance: root `AGENTS.md` and `.cursor/rules/dependency-versions.mdc`.
+
 ## Boundaries
 
 - Must not introduce CommonJS (`require`) or mixed module systems

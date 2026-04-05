@@ -2,7 +2,7 @@
 
 ## Overview
 
-DocuRAG is an English-only medical document Retrieval-Augmented Generation application built for document ingestion, semantic retrieval, question answering, structured extraction, visualization, and evaluation. The system will use **Spring Modulith** to structure a **modular monolith** (same approach as the **ExpertMatch** reference codebase: `package-info.java` with `@ApplicationModule`, explicit `allowedDependencies`, and cross-module access via `*.api` packages). It will use Spring AI 2.0.0-M4 for GenAI orchestration, PostgreSQL with pgvector for vector storage, Gemma4 31B Cloud served through an OpenAI-compatible Ollama endpoint as the primary chat model, and `nomic-embed-text` with 768-dimensional embeddings for retrieval quality and semantic evaluation.
+DocuRAG is an English-only medical document Retrieval-Augmented Generation application built for document ingestion (**structured exports and raw PDFs**), semantic retrieval, question answering, structured extraction, visualization, and evaluation. The system will use **Spring Modulith** to structure a **modular monolith** (same approach as the **ExpertMatch** reference codebase: `package-info.java` with `@ApplicationModule`, explicit `allowedDependencies`, and cross-module access via `*.api` packages). It will use Spring AI 2.0.0-M4 for GenAI orchestration, PostgreSQL with pgvector for vector storage, Gemma4 31B Cloud served through an OpenAI-compatible Ollama endpoint as the primary chat model, and `nomic-embed-text` with 768-dimensional embeddings for retrieval quality and semantic evaluation.
 
 The product goal is to satisfy the **Practical Task: RAG Creation** with a production-style architecture rather than a notebook prototype. The application must ingest a curated subset of the primary corpus (see [Dataset Strategy](#dataset-strategy) for the canonical link), support document-grounded QA, extract structured data for visualization (chart and/or graph), and include **at least one** evaluation criterion that is **defined, run on a small labeled eval set, and demonstrated** (report + UI or exported results)—this PRD standardizes on quantitative answer-quality metrics while noting acceptable qualitative alternatives below.
 
@@ -12,7 +12,7 @@ The product goal is to satisfy the **Practical Task: RAG Creation** with a produ
 |---------------------|---------------------------|
 | Preferred GenAI framework | **Spring AI 2.0.0-M4** on Java 21+ (orchestration, RAG advisors, embeddings). The assignment allows any framework; this PRD records the chosen stack. |
 | Analyze documents; extract and visualize (graph/diagram, pie chart) | Ingestion + chunking + RAG QA; **FR-5/FR-6**: category pie chart and entity/relation **graph** (or diagram-ready payload); REST + Thymeleaf demo. |
-| Link to dataset(s) | **Primary corpus:** [Sagarika-Singh-99/medical-rag-corpus](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus) on Hugging Face. README and submission must repeat this URL and any local snapshot path. |
+| Link to dataset(s) | **Primary corpus:** [Sagarika-Singh-99/medical-rag-corpus](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus) on Hugging Face. README and submission must repeat this URL and any local snapshot path. **Supplementary:** a small **open English medical PDF demo pack** (official guidelines / public-health sources) documents **PDF ingestion**—see [Dataset Strategy](#dataset-strategy); README must describe both roles (primary vs PDF demo). |
 | ≥1 evaluation metric, defined + evaluated + demonstrated | **FR-7** + [Evaluation Recommendations](#evaluation-recommendations): minimum **normalized accuracy** *or* **mean semantic similarity** on a **small** English eval set (see below); UI/API show aggregate and per-case results. |
 | Small evaluation set for ≥1 criterion | Versioned eval dataset (e.g. 50–100 cases for iteration; **≥10–20** acceptable for a minimal course demo if documented). |
 | Quality and safety of generative outputs | Grounded QA prompts, insufficient-context behavior, UI disclaimer (**NFR-5**); optional explicit safety-oriented checks (e.g. refusals when context is empty) as a qualitative or rubric-based criterion. |
@@ -59,7 +59,7 @@ The product goal is to satisfy the **Practical Task: RAG Creation** with a produ
 
 ### In scope
 
-- REST API for corpus ingestion, indexing, question answering, analysis, visualization data, and evaluation.
+- REST API for corpus ingestion (**Hugging Face–style structured files and PDF files**), indexing, question answering, analysis, visualization data, and evaluation.
 - Thymeleaf pages for upload/indexing status, QA, analysis results, and charts/graph demo.
 - PostgreSQL schema for source documents, chunks, ingestion jobs, evaluation datasets, and evaluation runs.
 - pgvector-based semantic search with 768-dimensional vectors aligned to `nomic-embed-text`.
@@ -84,7 +84,7 @@ A course evaluator or developer runs DocuRAG locally, indexes the selected medic
 
 ### Key demo scenarios
 
-1. Import a selected subset of the medical corpus and build vector embeddings.
+1. Import a selected subset of the medical corpus and build vector embeddings; optionally ingest **open English medical PDFs** to demonstrate PDF parsing on the same pipeline.
 2. Ask a medical question and receive a grounded answer with supporting chunks.
 3. Run analysis on documents to extract entities or categories and render a pie chart and graph.
 4. Run evaluation on a ready-made English eval dataset and inspect normalized accuracy and semantic similarity summary metrics.
@@ -106,8 +106,11 @@ A course evaluator or developer runs DocuRAG locally, indexes the selected medic
 | Embeddings | `nomic-embed-text` | Recommended embedding model available in Ollama. |
 | Embedding size | 768 | Aligned with the selected embedding model. |
 | Dataset | `Sagarika-Singh-99/medical-rag-corpus` | English medical corpus with metadata and categories; link: [Hugging Face](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus). |
+| PDF text extraction | **Apache PDFBox** (or equivalent JVM library, no cloud OCR in v1) | Required to ingest **`.pdf`** files into the same `source_document` / chunking pipeline as structured exports. |
 
 ## Dataset Strategy
+
+**Expanded catalog (download URLs, minimal PDF set, folder examples):** [DocuRAG-Datasets.md](DocuRAG-Datasets.md).
 
 The application will use the Hugging Face dataset **`Sagarika-Singh-99/medical-rag-corpus`** as the primary corpus. **Canonical dataset link (for README and course submission):** [https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus). The implementation will ingest only a controlled subset of 2,000 to 5,000 documents selected from 3 to 5 categories to keep indexing time, storage size, and evaluation turnaround practical for local development and demo runs.
 
@@ -123,6 +126,32 @@ The application will use the Hugging Face dataset **`Sagarika-Singh-99/medical-r
 - Select 3 to 5 categories with balanced document counts.
 - Cap total indexed documents to about 3,000 for the first full demo.
 - Persist the subset selection manifest in the repository for repeatability.
+
+### Supplementary PDF demo corpus (required capability)
+
+The **primary** corpus for scalable indexing, retrieval quality, and evaluation remains **`Sagarika-Singh-99/medical-rag-corpus`** on Hugging Face. **In addition**, the product shall support ingestion of **raw PDF files** and ship documentation for a **small supplementary demo set** of **open, English, medical-relevant PDFs** from **official or clearly licensed public sources** (e.g. EU public health guidance, NHS / government prescribing or data documentation, openly published clinical recommendations).
+
+**Rationale**
+
+- Demonstrates **real PDF parsing → chunking → retrieval → QA**, not only tabular/JSONL rows.
+- **Official PDFs** are preferable to random or opaque Kaggle PDF dumps for **defensibility and reproducibility** on demos and coursework; generic non-medical PDF collections prove format support but are a **weak** primary narrative for a medical RAG project.
+
+**Recommended approach**
+
+| Role | Source |
+|------|--------|
+| **Primary RAG corpus** | [medical-rag-corpus](https://huggingface.co/datasets/Sagarika-Singh-99/medical-rag-corpus) — curated subset + manifest (scale, categories, eval alignment). |
+| **PDF ingestion demo** | **5–15** English PDFs from **public** sites (guidelines, patient-summary standards, prescribing data documentation, etc.). Example of an openly linked English PDF: [EU guidelines — patient summary (PDF)](https://health.ec.europa.eu/system/files/2019-02/guidelines_patient_summary_en_0.pdf). |
+
+**Repository layout (documentation + optional files)**
+
+- Maintain **`docu-rag/data/pdf-demo/README.md`** (or equivalent under the application module) listing **intended sources**, **direct URLs**, and **license / attribution** notes. Operators download PDFs locally if binaries are not committed (to keep the repo small).
+- Optional: commit **1–2 small** PDF fixtures **only** if licenses explicitly allow redistribution; otherwise use **Testcontainers / test resources** with **tiny synthetic or minimal PDF bytes** for automated tests.
+
+**README wording (course / demo)**
+
+- *Primary corpus:* curated English medical RAG corpus on Hugging Face for scalable indexing and evaluation.
+- *Supplementary raw documents:* a small set of open English medical PDFs to demonstrate **PDF ingestion and text extraction** alongside the primary corpus.
 
 ## System Architecture
 
@@ -151,7 +180,7 @@ Official reference: [Spring Modulith](https://docs.spring.io/spring-modulith/ref
 | Modulith `id` | Java package root | Responsibility |
 |---------------|-------------------|----------------|
 | `core` | `com.berdachuk.docurag.core` | Shared infrastructure: JDBC/DataSource wiring, shared exceptions, security-related beans if added later. **OpenAI-compatible Spring AI wiring** (ExpertMatch-style `DocuRagAiConfiguration` / equivalent): builds **`OpenAiApi` + `OpenAiChatModel` + `OpenAiEmbeddingModel`** beans, `@Primary` **`ChatModel`** and **`EmbeddingModel`**, and base **`ChatClient`** unless the **llm** module registers a superset client. **`IdGenerator`** (or equivalent) for **MongoDB-compatible string primary keys** (see [Identifier strategy](#identifier-strategy-mongodb-compatible)). **`Type.OPEN`** if cross-module configuration orchestration is required. |
-| `documents` | `com.berdachuk.docurag.documents` | Dataset loading, ingestion, parsing, metadata normalization; persistence for source documents. |
+| `documents` | `com.berdachuk.docurag.documents` | Dataset loading, ingestion, parsing (**JSONL/CSV exports and PDF text extraction**), metadata normalization; persistence for source documents. |
 | `chunking` | `com.berdachuk.docurag.chunking` | Chunking strategy and chunk metadata; persists or delegates chunk rows per schema. |
 | `vector` | `com.berdachuk.docurag.vector` | Embedding generation (calls to embedding model) and pgvector persistence for chunk vectors. |
 | `retrieval` | `com.berdachuk.docurag.retrieval` | Semantic search: top-k chunk retrieval, scores, snippets (no generative LLM in this module). |
@@ -193,7 +222,7 @@ package com.berdachuk.docurag.retrieval;
 
 ### High-level flow
 
-1. Load selected corpus subset from Hugging Face export or prepared local JSONL/CSV snapshot.
+1. Load selected corpus subset from Hugging Face export or prepared local JSONL/CSV snapshot; optionally ingest **supplementary PDFs** from a configured folder (see [Supplementary PDF demo corpus](#supplementary-pdf-demo-corpus-required-capability)).
 2. Normalize and persist source documents (**documents**).
 3. Split documents into chunks with metadata (**chunking**).
 4. Generate embeddings using `nomic-embed-text` through Ollama (**vector**).
@@ -206,13 +235,18 @@ package com.berdachuk.docurag.retrieval;
 
 ### FR-1 Corpus ingestion
 
-The system shall import a curated subset of the selected corpus from local prepared files exported from Hugging Face. The importer shall preserve source metadata such as title, category, source identifier, and raw text where available.
+The system shall import:
+
+1. **Primary corpus:** a curated subset from local prepared files exported from Hugging Face (JSONL, CSV, or other documented structured format), preserving title, category, source identifier, and raw text where available.
+2. **PDF documents:** files with extension **`.pdf`** from a configured path (including the **supplementary PDF demo pack** described under [Dataset Strategy](#dataset-strategy)). Text shall be extracted with a **JVM PDF library** (default: **Apache PDFBox**). Extracted text is stored like other documents; **`source_url`** and/or **`external_id`** should reflect the file name or canonical download URL when known. **Scanned image-only PDFs without a text layer** may be skipped or logged as unsupported in v1 (no mandatory OCR).
 
 Acceptance criteria:
-- An operator can trigger ingestion from a configured folder or command.
+- An operator can trigger ingestion from a configured folder or command for **both** structured exports **and** PDFs (same or separate configured roots, as documented in README).
 - New rows receive **MongoDB-compatible** primary keys via **`IdGenerator.generateId()`** (or equivalent; see [Identifier strategy](#identifier-strategy-mongodb-compatible)).
-- The system stores each source document once and avoids duplicate imports using a stable external identifier or content hash.
+- The system stores each source document once and avoids duplicate imports using a stable external identifier or content hash (for PDFs: e.g. hash of normalized extracted text plus file path or URL).
+- **`source_format`** (or equivalent metadata) distinguishes **`hf_export`** vs **`pdf`** where useful for UI and debugging (see [Suggested schema](#suggested-schema)).
 - The UI shows ingestion status, counts, and category distribution.
+- Unit or integration tests cover **PDF text extraction** on a **minimal fixture** (no large binaries required in CI).
 
 ### FR-2 Chunking
 
@@ -290,7 +324,7 @@ The system shall run locally under WSL2 with Docker and use Testcontainers for i
 The project shall include **integration tests** that:
 
 1. **Start PostgreSQL with pgvector via Testcontainers** (same image or equivalent approach as local dev). Default **`mvn verify`** assumes **Docker is available**. The README may document an optional Maven profile that **skips** Testcontainers IT on machines without Docker, but the **canonical** CI path runs the full-flow tests.
-2. Run **Flyway** (or equivalent) against the container database and exercise a **full vertical slice** of the product, for example: ingest a **small fixture corpus** → chunk → persist **deterministic embedding vectors** (via **mocked `EmbeddingModel`** returning fixed-dimension vectors) → **retrieval** → **LLM** QA path with **`ChatModel` / `ChatClient` mocked** to return stable assistant text → assert HTTP or service-level outcomes (retrieved chunks, answer shape, persisted rows).
+2. Run **Flyway** (or equivalent) against the container database and exercise a **full vertical slice** of the product, for example: ingest a **small fixture corpus** (structured rows **and/or** text produced from a **tiny PDF fixture**) → chunk → persist **deterministic embedding vectors** (via **mocked `EmbeddingModel`** returning fixed-dimension vectors) → **retrieval** → **LLM** QA path with **`ChatModel` / `ChatClient` mocked** to return stable assistant text → assert HTTP or service-level outcomes (retrieved chunks, answer shape, persisted rows).
 3. **Never call a real generative LLM** in the default test suite: **`ChatModel`** (and **`ChatClient`** if applicable) must be **mocks or stubs** (ExpertMatch **`TestAIConfig`** pattern; real AI config **`@Profile("!test")`**).
 4. **Mock `EmbeddingModel`** in these full-flow tests unless a separate **documented optional profile** is used for local “live embedding” experiments—baseline CI must stay **offline** for AI endpoints.
 
@@ -340,6 +374,7 @@ All internal `id` columns and foreign keys referencing them use **`text`** (or *
 - `source_url` text nullable
 - `content` text
 - `content_hash` text
+- `source_format` text nullable — e.g. `hf_export`, `pdf` (provenance for primary vs PDF demo ingestion)
 - `created_at` timestamptz
 
 #### `document_chunk`
@@ -668,6 +703,7 @@ The local development workflow shall support Windows + WSL2 with Docker. Postgre
 - Chunking service
 - **`IdGenerator`** (valid hex length, pattern, monotonic counter behavior where applicable)
 - Text normalization utilities
+- **PDF text extraction** (PDFBox wrapper): empty PDF, multi-page text, skip or handle PDFs with no extractable text
 - SQL repository mapping
 - Evaluation metric calculation
 - Graph/category aggregation logic
@@ -767,8 +803,8 @@ Target delivery aligns with the program window **Apr 2–Apr 17, 2026** (RAG Cre
 
 ### Milestone 2 — Corpus ingestion and indexing
 
-- Dataset subset prepared and documented.
-- Ingestion and chunking completed.
+- Dataset subset prepared and documented (**Hugging Face manifest** + **PDF demo pack** instructions per [Dataset Strategy](#dataset-strategy)).
+- Ingestion and chunking completed for **structured exports and PDFs** (FR-1).
 - Embeddings generated and stored.
 - Index stats visible in UI.
 
@@ -801,7 +837,7 @@ Target delivery aligns with the program window **Apr 2–Apr 17, 2026** (RAG Cre
 - Source code repository structured as a **Spring Modulith** modular monolith (`package-info.java` per module, **`*.api`** for cross-module use, architecture tests passing).
 - **Testcontainers**-based **full-flow** integration test(s) with **mocked `ChatModel` / `ChatClient`** (and **mocked `EmbeddingModel`** for deterministic CI), documented in README.
 - `PRD.md` (this document or project-local copy as required by the Run owner).
-- README with setup and demo instructions, **explicit link(s) to dataset(s)** on Hugging Face or other hosts, and **how to run evaluation** plus how to read the metric(s).
+- README with setup and demo instructions, **explicit link(s) to dataset(s)** on Hugging Face or other hosts, **description of the supplementary PDF demo pack** (open English medical PDFs + `docu-rag/data/pdf-demo/README.md`), and **how to run evaluation** plus how to read the metric(s).
 - Flyway migrations.
 - Docker Compose for PostgreSQL + pgvector.
 - Example corpus subset manifest.
@@ -817,7 +853,7 @@ Cursor AI should be used as a coding accelerator, but the implementation should 
 
 1. Generate project skeleton: Spring Boot, **Spring Modulith** BOM + starter, **`package-info.java`** for each DocuRAG module and **`*.api`** stubs.
 2. Implement Flyway migrations and JDBC repositories (per module ownership: **documents**, **chunking**, **vector**, **evaluation**).
-3. Implement ingestion and chunking services; add Modulith architecture test when the graph stabilizes.
+3. Implement ingestion and chunking services (**structured files + PDF via PDFBox**); add Modulith architecture test when the graph stabilizes.
 4. Implement **vector** (embeddings) and **retrieval** (similarity search) without chat generation in retrieval.
 5. Implement **llm** module: Spring AI chat/advisors wired to **retrieval** APIs.
 6. Implement **web** REST and Thymeleaf controllers delegating to module **api** only.
@@ -827,7 +863,8 @@ Cursor AI should be used as a coding accelerator, but the implementation should 
 ### Recommended Cursor prompts
 
 - “Add `package-info.java` with `@ApplicationModule` for DocuRAG modules `core`, `documents`, `chunking`, `vector`, `retrieval`, `llm`, `extraction`, `visualization`, `evaluation`, `web` using the PRD `allowedDependencies` table.”
-- “Create Flyway migration for PostgreSQL + pgvector: **`text`** primary keys and foreign keys (24 hex ObjectId-style, optional `CHECK`); tables per PRD; add **`IdGenerator`** in **core** mirroring ExpertMatch `com.epam.expertmatch.core.util.IdGenerator` (`generateId` / `isValidId`).”
+- “Create Flyway migration for PostgreSQL + pgvector: **`text`** primary keys and foreign keys (24 hex ObjectId-style, optional `CHECK`); tables per PRD including **`source_document.source_format`**; add **`IdGenerator`** in **core** mirroring ExpertMatch `com.epam.expertmatch.core.util.IdGenerator` (`generateId` / `isValidId`).”
+- “In **documents**, add **Apache PDFBox**-based PDF text extraction and wire **`POST /api/documents/ingest`** (or a documented `ingestMode` / path) so both HF-style files and **`.pdf`** under `docurag.ingestion.pdf-demo-path` work; persist **`source_format`**.”
 - “Implement Spring JDBC repository for `document_chunk` in the **vector** module with pgvector insert and similarity query; expose only via **vector.api**.”
 - “Implement **DocuRagAiConfiguration** in **core** (profile `!test`): exclude OpenAI auto-config, read `spring.ai.custom.chat` / `spring.ai.custom.embedding`, build `OpenAiChatModel` and `OpenAiEmbeddingModel`, `@Primary` beans and `ChatClient`; add **TestAIConfig** mocks for `test` profile (ExpertMatch pattern).”
 - “Add `@ApplicationModuleTest` for `DocuRagApplication` to verify Modulith boundaries.”
@@ -837,4 +874,4 @@ Cursor AI should be used as a coding accelerator, but the implementation should 
 
 ## Acceptance Summary
 
-The project meets the **RAG Creation** task when it: (1) uses a stated GenAI stack (here: Spring AI + local models); (2) **analyzes documents** via ingestion, chunking, and retrieval; (3) **extracts** structured signals and **visualizes** them (e.g. pie chart **and** graph/diagram payload); (4) includes a **public link** to the corpus in README/submission; (5) defines **at least one** evaluation measure, runs it on a **small** eval set, and **demonstrates** results (UI, API, or export). The DocuRAG baseline adds **Spring Modulith** structure (ExpertMatch-aligned): enforced modules, **`retrieval`** vs **`llm`** separation, architecture-verifying tests, and **MongoDB-compatible string primary keys** (`IdGenerator` / ObjectId-style 24 hex). Ingest the selected English medical corpus subset, build vector embeddings with `nomic-embed-text`, answer English medical questions with Gemma4 using retrieved context, display a simple Thymeleaf demo UI, ship chart plus graph-ready analysis, and report answer-quality metrics (default: normalized accuracy and semantic similarity, or a documented equivalent).
+The project meets the **RAG Creation** task when it: (1) uses a stated GenAI stack (here: Spring AI + local models); (2) **analyzes documents** via ingestion, chunking, and retrieval; (3) **extracts** structured signals and **visualizes** them (e.g. pie chart **and** graph/diagram payload); (4) includes a **public link** to the corpus in README/submission; (5) defines **at least one** evaluation measure, runs it on a **small** eval set, and **demonstrates** results (UI, API, or export). DocuRAG additionally requires **PDF ingestion** (text-layer PDFs via **PDFBox** or equivalent) and documentation for a **supplementary open English medical PDF demo pack** alongside the **primary** Hugging Face corpus. The DocuRAG baseline adds **Spring Modulith** structure (ExpertMatch-aligned): enforced modules, **`retrieval`** vs **`llm`** separation, architecture-verifying tests, and **MongoDB-compatible string primary keys** (`IdGenerator` / ObjectId-style 24 hex). Ingest the selected English medical corpus subset, build vector embeddings with `nomic-embed-text`, answer English medical questions with Gemma4 using retrieved context, display a simple Thymeleaf demo UI, ship chart plus graph-ready analysis, and report answer-quality metrics (default: normalized accuracy and semantic similarity, or a documented equivalent).

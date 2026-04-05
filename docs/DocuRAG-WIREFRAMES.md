@@ -28,11 +28,11 @@ Every screen includes:
 |                                                                  |
 +------------------------------------------------------------------+
 |  Disclaimer: Educational / demo only. Not medical advice.        |
-|  Corpus: medical-rag-corpus  |  Chat: <model>  Emb: <model>    |
+|  Primary: HF medical-rag-corpus  |  PDF demo: optional  |  Chat / Emb: <models>   |
 +------------------------------------------------------------------+
 ```
 
-*(Footer line: show corpus + models when known; omit unknowns.)*
+*(Footer line: show **primary Hugging Face corpus** name, optional note that **supplementary PDFs** may be ingested for format demo, and model names when known; omit unknowns.)*
 
 ---
 

@@ -1,6 +1,6 @@
 # AI Context — ai-architect-6-tasks
 
-**Purpose:** Repository for AI Architect #6 tasks. Main project: `specialty-classification-reasoning` — a CLI for testing and comparing ReAct/self-reflection prompts on medical specialty classification. **DocuRAG** (Java / Spring Modulith RAG) lives in **`docu-rag/`** — see **`docu-rag/AGENTS.md`** and **`docs/DocuRAG-PRD.md`**.
+**Purpose:** Repository for AI Architect #6 tasks. Main project: `specialty-classification-reasoning` — a CLI for testing and comparing ReAct/self-reflection prompts on medical specialty classification. **DocuRAG** (Java / Spring Modulith RAG, **HF corpus + PDF ingestion**) lives in **`docu-rag/`** — see **`docu-rag/AGENTS.md`**, **`docs/DocuRAG-PRD.md`**, and **`docu-rag/data/pdf-demo/README.md`**.
 
 **Stack:** TypeScript, Node.js (ESM), OpenAI-compatible API (Ollama/OpenAI); DocuRAG uses Java 21, Spring Boot, PostgreSQL + pgvector (see PRD).
 
@@ -24,7 +24,11 @@
 │   ├── data/                    # CSV datasets
 │   └── results/                 # JSON outputs
 ├── docu-rag/                    ← DocuRAG (Java); AGENTS.md + .claude/skills/
+├── docu-rag-parent/             ← Maven reactor: docu-rag + docu-rag-e2e
+├── docu-rag-e2e/                ← Cucumber + Playwright E2E (OpenAPI client)
+├── scripts/                     ← e.g. full-build-and-e2e.sh / .ps1 (--teardown-volumes)
 ├── .claude/skills/              ← repo-wide skills (TS / shared)
+├── .cursor/rules/               ← Cursor rules (e.g. dependency-versions)
 └── docs/
     ├── DocuRAG-PRD.md           ← DocuRAG product spec
     └── ai-context-strategy.md   ← context architecture
@@ -61,6 +65,7 @@
 
 - **TypeScript typization:** Use explicit types for function parameters, return values, and variables where inference is unclear. No `any` without justification. See `.claude/skills/code-style/SKILL.md`.
 - **Testing:** Use mock LLM responses in tests when possible; avoid real API calls. See `.claude/skills/testing/SKILL.md`.
+- **Dependency versions:** Prefer **latest stable** library versions compatible with the project BOM / parent (`package.json`, `pom.xml`). Upgrade via official BOMs where applicable (e.g. Spring Boot, Spring Modulith, Spring AI). If a **PRD or spec pins a version**, follow the spec until it is explicitly changed. See `.cursor/rules/dependency-versions.mdc`.
 
 ---
 

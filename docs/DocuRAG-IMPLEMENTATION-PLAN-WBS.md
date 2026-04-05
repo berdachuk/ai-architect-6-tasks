@@ -1,6 +1,6 @@
 # DocuRAG — Implementation plan and WBS
 
-**Work Breakdown Structure (WBS)** and implementation sequencing for DocuRAG. Normative scope: [DocuRAG-PRD.md](DocuRAG-PRD.md). Related: [DocuRAG-ARCHITECTURE.md](DocuRAG-ARCHITECTURE.md), [DocuRAG-USER-STORIES.md](DocuRAG-USER-STORIES.md), [DocuRAG-USE-CASES.md](DocuRAG-USE-CASES.md).
+**Work Breakdown Structure (WBS)** and implementation sequencing for DocuRAG. Normative scope: [DocuRAG-PRD.md](DocuRAG-PRD.md). Related: [DocuRAG-ARCHITECTURE.md](DocuRAG-ARCHITECTURE.md), [DocuRAG-Datasets.md](DocuRAG-Datasets.md) (HF + PDF URL catalog), [DocuRAG-USER-STORIES.md](DocuRAG-USER-STORIES.md), [DocuRAG-USE-CASES.md](DocuRAG-USE-CASES.md).
 
 **Target window (course):** **Apr 2–Apr 17, 2026** (RAG Creation practical task — PRD Milestones).
 
@@ -44,8 +44,8 @@ DocuRAG Implementation
 │   ├── 1.6 DevOps: Docker Compose, application-local.yml, README skeleton
 │   └── 1.7 Quality gate: @ApplicationModuleTest, mvn verify (unit + Modulith)
 ├── 2.0 Corpus, chunking, vectors, retrieval (M2)
-│   ├── 2.1 Dataset: subset manifest, sample fixture files
-│   ├── 2.2 documents: ingest, dedupe, ingestion_job, REST/UI trigger
+│   ├── 2.1 Dataset: HF subset manifest, sample fixture files, **pdf-demo README** (open medical PDF sources)
+│   ├── 2.2 documents: ingest (**structured + PDF/PDFBox**), dedupe, ingestion_job, REST/UI trigger
 │   ├── 2.3 chunking: policy, stats, persistence
 │   ├── 2.4 vector: EmbeddingService path, batch + retry, pgvector write
 │   ├── 2.5 retrieval: similarity search API (no LLM)
@@ -71,7 +71,8 @@ DocuRAG Implementation
 │   ├── 6.2 Repository IT for vector/documents as needed
 │   ├── 6.3 README: HF link, eval how-to, WSL/Docker, env vars
 │   ├── 6.4 Screenshots + course submission pack
-│   └── 6.5 Buffer: bugfix, demo rehearsal
+│   ├── 6.5 Buffer: bugfix, demo rehearsal
+│   └── 6.6 **[Stretch]** `docu-rag-e2e`: black-box E2E vs running app (pattern: bf-e2e)
 ```
 
 ---
@@ -98,8 +99,8 @@ DocuRAG Implementation
 
 | WBS | Work package | Primary module(s) | Depends on | Deliverable / verification |
 |-----|----------------|-------------------|------------|----------------------------|
-| 2.1 | Corpus manifest + fixture subset | `docs/`, `resources/` | — | README + sample files committed |
-| 2.2 | Ingest: parser, dedupe, `source_document` | `documents` | 1.3, 1.4 | US-01; API + optional UI |
+| 2.1 | HF manifest + fixtures + **PDF demo catalog** | `docs/`, `docu-rag/src/.../resources/`, **`docu-rag/data/pdf-demo/`** | — | [DocuRAG-Datasets.md](DocuRAG-Datasets.md) + **`docu-rag/data/pdf-demo/README.md`**; sample JSONL/fixtures as needed |
+| 2.2 | Ingest: **structured parser + PDFBox**, dedupe, `source_document` | `documents` | 1.3, 1.4 | US-01; **`source_format`**; API + optional UI |
 | 2.3 | Chunking service + rows | `chunking` | 2.2 | US-06 (chunk leg); stats logged |
 | 2.4 | Embed + write `document_chunk.embedding` | `vector` | 1.5, 2.3 | US-06; batch + retry |
 | 2.5 | Similarity search, top-k | `retrieval` | 2.4 | Unit/IT on known vectors |
@@ -149,9 +150,32 @@ DocuRAG Implementation
 |-----|----------------|-------------------|------------|----------------------------|
 | 6.1 | `DocuRagFullFlowIT` | `test` | 2.x–5.x | NFR-7; Docker + mocks |
 | 6.2 | Repository / slice IT (if gaps) | `test` | varies | Coverage of pgvector SQL |
-| 6.3 | README complete | repo | all | HF URL, eval, Ollama, WSL |
+| 6.3 | README complete | repo | all | HF URL, **PDF demo** + [DocuRAG-Datasets.md](DocuRAG-Datasets.md) / `docu-rag/data/pdf-demo/`, eval, Ollama, WSL |
 | 6.4 | Screenshots + submission | repo | all | PRD deliverables |
 | 6.5 | Demo rehearsal, defect sweep | team | 6.1–6.4 | Checklist §7 |
+| **6.6** | **E2E module (optional)** — API + UI against live server | `docu-rag-e2e` (new sibling Maven module) | 3.x–5.x stable | `mvn test` with base URL props; see **E2E subsection** below |
+
+---
+
+### E2E module — WBS 6.6 (reference pattern)
+
+**Goal:** Separate **black-box** end-to-end tests that assume DocuRAG is **already running** (local or CI stack), complementing `DocuRagFullFlowIT` (in-process + Testcontainers).
+
+**Example to mirror:** BerdaFlex **`bf-e2e`** — `c:\Users\Siarhei_Berdachuk\projects-bf\bf-platform\bf-e2e\` (also: repo path `bf-platform/bf-e2e`). Highlights:
+
+| Area | bf-e2e pattern |
+|------|----------------|
+| Layout | Standalone Maven module (`pom.xml`), not inside the main app JAR |
+| API | Cucumber feature files + step defs; **RestAssured** for HTTP/JSON |
+| UI | **Playwright** for Java; tags (e.g. `@ui`) for browser scenarios |
+| Runner | Cucumber **JUnit Platform** engine; suite entry (e.g. `RunCucumberTest`) |
+| DI | **cucumber-picocontainer** for shared test context (base URL, clients) |
+| Config | `application-e2e.properties` / `-De2e.*` system properties for **API base URL** and **UI base URL** |
+| Scope | Smoke: `GET /actuator/health`, `GET /` dashboard, key REST (`/api/index/status`, `/api/rag/ask` with mocks or stubbed LLM if stack allows), optional Thymeleaf smoke |
+
+**Deliverables (6.6):** `docu-rag-e2e/pom.xml`; `src/test/resources` features; step definitions; README snippet in main `docu-rag/README.md` (“start app, then run E2E”). **CI:** optional job: compose up → wait health → `mvn -pl docu-rag-e2e test` → teardown.
+
+**Out of scope for first cut:** OpenAPI-generated client (optional later; bf-e2e uses it).
 
 ---
 
@@ -160,11 +184,12 @@ DocuRAG Implementation
 | PRD milestone | WBS phases (primary) | Exit criterion (summary) |
 |---------------|----------------------|---------------------------|
 | **M1** | 1.0 | App boots; Modulith test passes; Flyway + AI config pattern |
-| **M2** | 2.0 | Ingest + chunk + embed + retrieve; status visible |
+| **M2** | 2.0 | Ingest (**structured + PDF**) + chunk + embed + retrieve; status visible |
 | **M3** | 3.0 | `/api/rag/ask` + `/qa` + disclaimer + nav |
 | **M4** | 4.0 | Pie + graph API + `/analysis` |
 | **M5** | 5.0 | Eval run + persistence + UI/API + CLI |
 | **M6** | 6.0 | Full-flow IT; README; screenshots; submission-ready |
+| *(stretch)* | **6.6** | E2E module vs running app (bf-e2e–style); not required for course exit |
 
 ---
 
@@ -188,13 +213,15 @@ flowchart LR
 
 ## 7. Definition of Done (release checklist)
 
-- [ ] `mvn verify` green with Docker (Modulith + IT + mocks).
-- [ ] All **required** pages: `/`, `/qa`, `/analysis`, `/documents`, `/evaluation`.
-- [ ] **Disclaimer** on interactive pages (NFR-5).
-- [ ] **Hugging Face** corpus link in README + manifest in repo.
-- [ ] **≥1 eval metric** demonstrated (UI or API + small dataset).
-- [ ] **Screenshots** for QA, chart, graph, evaluation.
-- [ ] **Course Answer** bundle prepared per program instructions.
+- [x] `mvn verify` green with Docker (Modulith + IT + mocks) — reactor: `mvn -f docu-rag-parent/pom.xml verify`; CI: [`.github/workflows/docu-rag-verify.yml`](../.github/workflows/docu-rag-verify.yml).
+- [x] All **required** pages: `/`, `/qa`, `/analysis`, `/documents`, `/evaluation` (covered by app + `docu-rag-e2e` UI/API flows).
+- [x] **Disclaimer** on interactive pages (NFR-5).
+- [x] **Hugging Face** corpus link in README + subset manifest in repo ([`docu-rag/data/corpus/subset-manifest.example.json`](../docu-rag/data/corpus/subset-manifest.example.json)); **supplementary PDF demo** described ([`docu-rag/data/pdf-demo/README.md`](../docu-rag/data/pdf-demo/README.md) and [DocuRAG-Datasets.md](DocuRAG-Datasets.md); primary vs PDF wording in README).
+- [x] **PDF ingestion** verified — `PdfTextExtractorTest` + `DocuRagFullFlowIT.pdfIngestRebuildAndIndexStatus` ([`docu-rag/src/test/resources/fixtures/tiny.pdf`](../docu-rag/src/test/resources/fixtures/tiny.pdf)).
+- [x] **≥1 eval metric** demonstrated (UI or API + small dataset; seeded `medical-rag-eval-v1`, FullFlowIT + E2E).
+- [ ] **Screenshots** for QA, chart, graph, evaluation — add under [`docs/submission/screenshots/`](../docs/submission/screenshots/) per [`docs/submission/README.md`](../docs/submission/README.md).
+- [ ] **Course Answer** bundle prepared per program instructions (manual packaging).
+- [x] *(Optional, 6.6)* **E2E module** (`docu-rag-e2e`): Cucumber + OpenAPI client + Playwright; [`docu-rag-e2e/README.md`](../docu-rag-e2e/README.md), [`scripts/full-build-and-e2e.ps1`](../scripts/full-build-and-e2e.ps1) / `.sh`.
 
 ---
 
@@ -203,11 +230,12 @@ flowchart LR
 | Phase | US range (primary) |
 |-------|---------------------|
 | 1.0 | Prerequisite for all |
-| 2.0 | US-01–US-08, US-25 optional |
+| 2.0 | US-01–US-08, US-26, US-25 optional |
 | 3.0 | US-09–US-11, US-20–US-22 (partial), US-23 partial |
 | 4.0 | US-12–US-15 |
 | 5.0 | US-16–US-19, US-07 optional |
 | 6.0 | US-23 completion, documentation, US-24 if in scope |
+| **6.6** | *(Stretch)* Regression safety via live-stack E2E (NFR complement) |
 
 ---
 
@@ -227,6 +255,9 @@ flowchart LR
 | Version | Date | Note |
 |---------|------|------|
 | 1.0 | 2026-04-05 | Initial WBS aligned to PRD M1–M6 |
+| 1.1 | 2026-04-05 | Verified vs PRD/US: PDF paths, [DocuRAG-Datasets.md](DocuRAG-Datasets.md), M2/6.3/DoD wording |
+| 1.2 | 2026-04-05 | WBS **6.6**: E2E module plan; reference **bf-e2e** (`bf-platform/bf-e2e`) |
+| 1.3 | 2026-04-05 | M6 DoD: PDF tests, corpus manifest artifact, CI workflow, `docs/submission/` checklist |
 
 **Owner:** implementation team / Run owner per program.
 

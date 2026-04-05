@@ -1,2 +1,4 @@
 /.idea/
+/.cursor/
+/build/
 /specialty-classification-reasoning/package-lock.json

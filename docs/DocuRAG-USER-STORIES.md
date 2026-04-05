@@ -12,7 +12,8 @@ Agile-style **user stories** for DocuRAG, aligned with [DocuRAG-PRD.md](DocuRAG-
 
 | ID | Epic | Short title |
 |----|------|-------------|
-| US-01 | Corpus | Ingest medical corpus subset |
+| US-01 | Corpus | Ingest medical corpus (HF export + **PDF**) |
+| US-26 | Corpus | Document open medical PDF demo sources |
 | US-02 | Corpus | See ingestion status and categories |
 | US-03 | Corpus | Browse documents (paginated) |
 | US-04 | Corpus | Open one document |
@@ -47,17 +48,34 @@ Agile-style **user stories** for DocuRAG, aligned with [DocuRAG-PRD.md](DocuRAG-
 ### US-01 — Ingest corpus subset
 
 **As an** operator,  
-**I want** to import a curated English medical corpus from local prepared files (Hugging Face export),  
-**So that** the system has source documents to chunk, embed, and retrieve.
+**I want** to import a curated English medical corpus from local prepared files (**Hugging Face export** and **PDF**),  
+**So that** the system has source documents to chunk, embed, and retrieve—including **real PDFs** for demo credibility.
 
 **Acceptance criteria**
 
-- Importer preserves title, category, source identifier, and raw text where available.
+- Importer supports **structured** exports (JSONL/CSV per PRD) **and** **`.pdf`** via **PDFBox** (text-layer PDFs; scanned-only PDFs may be skipped with a clear log).
+- Importer preserves title, category, source identifier, and raw text where available; **`source_format`** distinguishes **`hf_export`** vs **`pdf`**.
 - New rows get MongoDB-compatible **ObjectId-style** primary keys (`IdGenerator`).
 - Duplicates are avoided via stable **external_id** and/or **content hash**.
 - Ingestion can be triggered from REST, UI shortcut, or CLI per PRD.
+- **Unit tests** cover PDF extraction on a **minimal** in-repo PDF fixture.
 
-**Maps to:** UC-01, FR-1
+**Maps to:** UC-01, UC-01b, FR-1
+
+---
+
+### US-26 — Document open medical PDF demo sources
+
+**As an** operator or reviewer,  
+**I want** a maintained list of **open English medical PDFs** (URLs, titles, attribution) in the repository,  
+**So that** the PDF ingestion demo is **reproducible and defensible** without relying on opaque third-party PDF dumps.
+
+**Acceptance criteria**
+
+- **`docu-rag/data/pdf-demo/README.md`** explains primary vs supplementary corpus, lists **example sources** (e.g. EU public health PDFs), and states that operators download files locally when binaries are not committed.
+- Top-level / module README repeats the **two-sentence** positioning: primary HF corpus + supplementary PDF demo (per PRD).
+
+**Maps to:** UC-01b, FR-1 (documentation deliverable)
 
 ---
 
@@ -432,7 +450,8 @@ Agile-style **user stories** for DocuRAG, aligned with [DocuRAG-PRD.md](DocuRAG-
 
 | US | UC | FR / NFR |
 |----|-----|----------|
-| US-01 | UC-01 | FR-1 |
+| US-01 | UC-01, UC-01b | FR-1 |
+| US-26 | UC-01b | FR-1 |
 | US-02 | UC-02 | FR-1 |
 | US-03 | UC-03 | FR-1 |
 | US-04 | UC-04 | FR-1 |

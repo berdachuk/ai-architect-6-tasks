@@ -34,11 +34,14 @@ If the implementation exposes operator shortcuts from the dashboard (not mandato
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `action` | hidden or button name | Yes | e.g. `INGEST`, `REBUILD_INDEX` (implementation-specific) |
+| `ingestTarget` | select or radio | No | e.g. **`HF_EXPORT`** vs **`PDF_DEMO`** when both paths are configured (PRD: primary corpus vs supplementary PDF folder) |
 | CSRF | token | Yes | Spring Security default if enabled |
 
 **Submit:** POST to a dedicated handler (e.g. `POST /` or `POST /actions/ingest`) → redirect or re-render dashboard with flash message.
 
 **Outcome:** Updated status counts, link to job log or error message.
+
+**REST parallel:** `POST /api/documents/ingest` may accept a JSON body or query flag to choose **structured corpus directory** vs **PDF demo directory** (see [DocuRAG-PRD.md](DocuRAG-PRD.md) FR-1).
 
 ---
 

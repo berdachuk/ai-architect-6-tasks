@@ -33,7 +33,7 @@ llm (ChatClient, RAG advisors) ← retrieval (vector search only)
 | Module id | Package | Owns |
 |-----------|---------|------|
 | `core` | `...docurag.core` | Shared config, `DocuRagAiConfiguration`, `IdGenerator`, JDBC helpers; often **OPEN** |
-| `documents` | `...docurag.documents` | Source document ingest, `source_document` |
+| `documents` | `...docurag.documents` | Source document ingest (**structured + PDF**), `source_document` |
 | `chunking` | `...docurag.chunking` | Chunking, chunk rows |
 | `vector` | `...docurag.vector` | `EmbeddingModel` usage for indexing, pgvector writes |
 | `retrieval` | `...docurag.retrieval` | Similarity search, snippets (no generative LLM) |
