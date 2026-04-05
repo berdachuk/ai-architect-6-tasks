@@ -8,3 +8,5 @@ src/main/resources/application-local.yml
 # Local tooling artifacts
 cp.txt
 curl-home.html
+# Stray output at module root (not src/)
+/org/
