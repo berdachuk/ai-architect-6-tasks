@@ -221,7 +221,7 @@ flowchart LR
 - [x] **≥1 eval metric** demonstrated (UI or API + small dataset; seeded `medical-rag-eval-v1`, FullFlowIT + E2E).
 - [ ] **Screenshots** for QA, chart, graph, evaluation — add under [`docs/submission/screenshots/`](../docs/submission/screenshots/) per [`docs/submission/README.md`](../docs/submission/README.md).
 - [ ] **Course Answer** bundle prepared per program instructions (manual packaging).
-- [x] *(Optional, 6.6)* **E2E module** (`docu-rag-e2e`): Cucumber + OpenAPI client + Playwright; [`docu-rag-e2e/README.md`](../docu-rag-e2e/README.md), [`scripts/full-build-and-e2e.ps1`](../scripts/full-build-and-e2e.ps1) / `.sh`.
+- [x] *(Optional, 6.6)* **E2E module** (`docu-rag-e2e`): Cucumber + OpenAPI client + Playwright — **full Thymeleaf UI flows** (`04-ui` + `06-ui-use-cases` after `02-api`); [`docu-rag-e2e/README.md`](../docu-rag-e2e/README.md), [`scripts/full-build-and-e2e.ps1`](../scripts/full-build-and-e2e.ps1) / `.sh`.
 
 ---
 

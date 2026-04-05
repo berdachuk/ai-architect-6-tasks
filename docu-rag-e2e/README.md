@@ -92,6 +92,15 @@ The app runs with `--spring.profiles.active=e2e` (stub AI via `TestAIConfig` onl
 | `@cli` | Second JVM: `eval-cli` profile |
 | `@optional` | UC-21-style behaviour until API exists |
 
+**UI execution order:** Feature files run in **lexical order** (`01` … `06`). [`02-api.feature`](src/test/resources/features/02-api.feature) seeds the database before Playwright scenarios in [`04-ui.feature`](src/test/resources/features/04-ui.feature) and [`06-ui-use-cases.feature`](src/test/resources/features/06-ui-use-cases.feature).
+
+### UI use-case coverage (`@ui`)
+
+| Feature | What it covers |
+|---------|----------------|
+| [`04-ui.feature`](src/test/resources/features/04-ui.feature) | Disclaimer + title on all main paths; QA form submit shows **Answer** heading |
+| [`06-ui-use-cases.feature`](src/test/resources/features/06-ui-use-cases.feature) | Dashboard index stats; documents table + fixture text; **Ingest configured paths** form; **Analysis** (pie API + `#pieChart`, vis-network canvas); **Evaluation** form run + metrics; QA non-empty answer body; nav link **Documents** |
+
 Filter (Surefire):
 
 ```bash
@@ -111,7 +120,7 @@ mvn verify -Dcucumber.filter.tags=@smoke
 
 ## Layout
 
-- `src/test/resources/features/` — Gherkin (`01-smoke` … `05-cli`, lexical order)
+- `src/test/resources/features/` — Gherkin (`01-smoke` … `06-ui-use-cases`, lexical order)
 - `src/test/java/.../infra/E2eInfraLifecycle.java` — Compose + JAR + health (started from `E2eInfraHooks` `@Before`)
 - `src/test/java/.../steps/` — step definitions, `E2eInfraHooks`, `TestContext` (PicoContainer)
 - `src/test/java/.../ui/` — Playwright hooks + context
