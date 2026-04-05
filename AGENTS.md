@@ -1,8 +1,8 @@
 # AI Context — ai-architect-6-tasks
 
-**Purpose:** Repository for AI Architect #6 tasks. Main project: `specialty-classification-reasoning` — a CLI for testing and comparing ReAct/self-reflection prompts on medical specialty classification.
+**Purpose:** Repository for AI Architect #6 tasks. Main project: `specialty-classification-reasoning` — a CLI for testing and comparing ReAct/self-reflection prompts on medical specialty classification. **DocuRAG** (Java / Spring Modulith RAG) lives in **`docu-rag/`** — see **`docu-rag/AGENTS.md`** and **`docs/DocuRAG-PRD.md`**.
 
-**Stack:** TypeScript, Node.js (ESM), OpenAI-compatible API (Ollama/OpenAI).
+**Stack:** TypeScript, Node.js (ESM), OpenAI-compatible API (Ollama/OpenAI); DocuRAG uses Java 21, Spring Boot, PostgreSQL + pgvector (see PRD).
 
 ---
 
@@ -23,8 +23,10 @@
 │   │   └── types.ts             # Domain types
 │   ├── data/                    # CSV datasets
 │   └── results/                 # JSON outputs
-├── .claude/skills/              ← skills (single source of truth)
+├── docu-rag/                    ← DocuRAG (Java); AGENTS.md + .claude/skills/
+├── .claude/skills/              ← repo-wide skills (TS / shared)
 └── docs/
+    ├── DocuRAG-PRD.md           ← DocuRAG product spec
     └── ai-context-strategy.md   ← context architecture
 ```
 
